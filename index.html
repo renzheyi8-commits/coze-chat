@@ -149,6 +149,18 @@
         line-height: 1.8;
       }
 
+      .status {
+        max-width: 720px;
+        margin-top: 18px;
+        padding: 14px 16px;
+        border: 1px solid rgba(159, 96, 25, 0.26);
+        border-radius: 18px;
+        color: #7a4b12;
+        background: rgba(224, 168, 58, 0.16);
+        font-size: 14px;
+        line-height: 1.7;
+      }
+
       @keyframes rise {
         from {
           opacity: 0;
@@ -195,6 +207,10 @@
           <button class="primary" type="button" id="open-chat">开始对话</button>
           <a class="hint" href="#security-note">发布前查看鉴权说明</a>
         </div>
+        <p class="status" id="chat-status">
+          聊天组件还需要配置 Coze 安全鉴权接口。当前 GitHub Pages 只能托管静态页面，
+          不能安全保存 token，所以暂时不能直接对话。
+        </p>
         <p class="note" id="security-note">
           安全提示：不要把 PAT 明文写入公开网页。当前页面默认不配置前端 token；
           如果 Coze 后台要求鉴权，应使用后端接口生成临时访问 token，再交给 Chat SDK。
@@ -205,17 +221,69 @@
     <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
     <script>
       const BOT_ID = "7657067589545607214";
+      const TOKEN_ENDPOINT = "";
+      const statusEl = document.getElementById("chat-status");
+      const openChatButton = document.getElementById("open-chat");
+      let chatClient;
 
-      const chatClient = new CozeWebSDK.WebChatClient({
-        config: {
-          bot_id: BOT_ID,
-        },
-        componentProps: {
-          title: "智能助手",
-        },
-      });
+      function setStatus(message) {
+        statusEl.textContent = message;
+      }
 
-      document.getElementById("open-chat").addEventListener("click", () => {
+      async function fetchCozeToken() {
+        if (!TOKEN_ENDPOINT) {
+          throw new Error("missing_token_endpoint");
+        }
+
+        const response = await fetch(TOKEN_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("token_endpoint_failed");
+        }
+
+        const data = await response.json();
+        return data.token;
+      }
+
+      function initChat() {
+        if (!TOKEN_ENDPOINT) {
+          openChatButton.textContent = "等待配置鉴权";
+          setStatus(
+            "还差一步：需要一个后端 token 接口。GitHub Pages 是静态网页，不能安全保存 Coze PAT，所以不能把 PAT 直接写在这里。"
+          );
+          return;
+        }
+
+        chatClient = new CozeWebSDK.WebChatClient({
+          config: {
+            bot_id: BOT_ID,
+          },
+          componentProps: {
+            title: "智能助手",
+          },
+          auth: {
+            type: "token",
+            onRefreshToken: fetchCozeToken,
+          },
+        });
+
+        openChatButton.textContent = "开始对话";
+        setStatus("聊天组件已加载。点击“开始对话”或右下角聊天气泡即可使用。");
+      }
+
+      openChatButton.addEventListener("click", () => {
+        if (!chatClient) {
+          setStatus(
+            "当前还不能打开聊天：需要先配置 Coze 后端 token 接口。下一步需要用 Cloudflare Worker、Vercel 或其他后端服务保存 PAT 并签发临时 token。"
+          );
+          return;
+        }
+
         if (typeof chatClient.showChatBot === "function") {
           chatClient.showChatBot();
           return;
@@ -226,6 +294,8 @@
         );
         launcher?.click();
       });
+
+      initChat();
     </script>
   </body>
 </html>
