@@ -1,0 +1,1 @@
+window.COZE_TOKEN_ENDPOINT = "";

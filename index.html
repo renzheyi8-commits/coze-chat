@@ -218,10 +218,11 @@
       </section>
     </main>
 
+    <script src="./config.js"></script>
     <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
     <script>
       const BOT_ID = "7657067589545607214";
-      const TOKEN_ENDPOINT = "";
+      const TOKEN_ENDPOINT = window.COZE_TOKEN_ENDPOINT || "";
       const statusEl = document.getElementById("chat-status");
       const openChatButton = document.getElementById("open-chat");
       let chatClient;
